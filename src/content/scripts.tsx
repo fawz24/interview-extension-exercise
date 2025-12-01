@@ -1,6 +1,6 @@
 import ReactDOM from 'react-dom/client';
 import ContentApp from './ContentApp';
-import cssHref from './styles.css?url';
+import cssHref from './styles.css';
 
 console.log('Content script loaded 2ddsddddd');
 
@@ -23,17 +23,6 @@ export default function initial() {
     </div>
   );
 
-  console.log(import.meta.webpackHot);
-
-  if (import.meta.webpackHot) {
-    import.meta.webpackHot?.accept();
-    console.log(import.meta.webpackHot);
-    import.meta.webpackHot?.dispose(() => {
-      mountingPoint.unmount();
-      rootDiv.remove();
-    });
-  }
-
   return () => {
     mountingPoint.unmount();
     rootDiv.remove();
@@ -50,9 +39,9 @@ async function fetchCSS() {
 }
 
 if (document.readyState === 'complete') {
-  unmount = initial() || (() => {});
+  initial();
 } else {
   document.addEventListener('readystatechange', () => {
-    if (document.readyState === 'complete') unmount = initial() || (() => {});
+    if (document.readyState === 'complete') initial();
   });
 }

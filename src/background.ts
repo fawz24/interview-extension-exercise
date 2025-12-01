@@ -4,7 +4,9 @@ chrome.action.onClicked.addListener(() => {
 
 // Message listener
 chrome.runtime.onMessage.addListener((message, sender, sendResponse) => {
-  const data = message.data;
+  const data = message;
+
+  console.log('Message received:', data);
 
   if (!data) {
     return;
@@ -14,8 +16,7 @@ chrome.runtime.onMessage.addListener((message, sender, sendResponse) => {
     // Navigate message
     case 'navigate':
       void chrome.sidePanel.setOptions({
-        tabId: sender.tab?.id,
-        path: `side_panel/default_path.html#${data.path}`,
+        path: 'side_panel/default_path.html#',
       });
       break;
   }
