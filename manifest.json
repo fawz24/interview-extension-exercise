@@ -1,0 +1,40 @@
+{
+  "$schema": "https://json.schemastore.org/chrome-manifest.json",
+  "manifest_version": 3,
+  "version": "0.0.1",
+  "name": "React Content Example",
+  "description": "Content script example rendered with React. Mounts a small UI inside a Shadow DOM on any page.",
+  "icons": {
+    "16": "images/16.png",
+    "32": "images/32.png",
+    "48": "images/48.png",
+    "128": "images/128.png"
+  },
+  "chromium:permissions": ["sidePanel", "tabs"],
+  "host_permissions": ["<all_urls>"],
+  "content_security_policy": {
+    "extension_pages": "script-src 'self'; object-src 'self'"
+  },
+  "chromium:action": {
+    "default_icon": {
+      "16": "images/16.png",
+      "32": "images/32.png",
+      "48": "images/48.png",
+      "128": "images/128.png"
+    },
+    "default_title": "Indigo"
+  },
+  "background": {
+    "chromium:service_worker": "src/background.ts",
+    "firefox:scripts": ["src/background.ts"]
+  },
+  "content_scripts": [
+    {
+      "matches": ["<all_urls>"],
+      "js": ["./src/content/scripts.tsx"]
+    }
+  ],
+  "side_panel": {
+    "default_path": "src/sidepanel.html"
+  }
+}

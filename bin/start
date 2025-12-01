@@ -1,0 +1,29 @@
+#!/usr/bin/env bash
+set -euo pipefail
+
+CHROME_FOR_TESTING_DIR="tmp/chrome-for-testing"
+
+if [[ ! -d "tmp" ]]; then
+  echo "[start-extension] Chrome for Testing directory not found, creating..."
+  mkdir -p "tmp"
+fi
+
+if [[ ! -d "$CHROME_FOR_TESTING_DIR/chrome" ]]; then
+  echo "[start-extension] Chrome for Testing not found, installing..."
+  npx @puppeteer/browsers install chrome@stable --path "$CHROME_FOR_TESTING_DIR"
+else
+  echo "[start-extension] Chrome for Testing found"
+fi
+
+CHROME_BINARY_REL=$(find "$CHROME_FOR_TESTING_DIR/chrome" -type f -name "Google Chrome for Testing" -path "*" | head -1)
+
+if [[ -z "$CHROME_BINARY_REL" ]]; then
+  echo "[start-extension] ERROR: Could not find Chrome for Testing binary"
+  exit 1
+fi
+
+CHROME_BINARY=$(cd "$(dirname "$0")/.." && pwd)/$CHROME_BINARY_REL
+
+echo "[start-extension] Using Chrome binary: $CHROME_BINARY"
+
+yarn extension dev --chromium-binary="$CHROME_BINARY"
