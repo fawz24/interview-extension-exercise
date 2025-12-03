@@ -13,6 +13,12 @@ export const OfferPage = () => {
 
     void getPropertyById(id).then((property) => {
       setProperty(property);
+      chrome.tabs.query({ active: true }).then(([tab]) => {
+        chrome.tabs.sendMessage(tab.id!, {
+          type: 'fetchedPropertyDetails',
+          property,
+        });
+      });
     });
   }, [id]);
 

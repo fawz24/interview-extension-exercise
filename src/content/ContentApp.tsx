@@ -1,12 +1,35 @@
+import type { DocumentValidation, Property } from 'lib';
 import { useEffect, useState } from 'react';
 import { createPortal } from 'react-dom';
+import DocumentValidations from './components/DocumentValidations';
 import Tag from './components/Tag';
 
 export default function ContentApp() {
   const [url, setUrl] = useState<string | null>(null);
-  const [verifications, setVerifications] = useState<
+  const [verificationPortals, setVerificationPortals] = useState<
     (React.ReactPortal | undefined)[]
   >([]);
+  const [documentValidationPortal, setDocumentValidationPortal] = useState<
+    React.ReactPortal | undefined
+  >();
+  const [property, setProperty] = useState<Property | undefined>();
+  const [selectedDocument, setSelectedDocument] = useState<string>('');
+
+  useEffect(() => {
+    if (!property || !selectedDocument) {
+      return;
+    }
+
+    const propertyDocument = property.documents.find(
+      ({ id }) => id === selectedDocument
+    );
+    if (propertyDocument) {
+      const documentValidation = injectDocumentValidations(
+        propertyDocument.validations
+      );
+      setDocumentValidationPortal(documentValidation);
+    }
+  }, [property, selectedDocument]);
 
   useEffect(() => {
     chrome.runtime.onMessage.addListener((message) => {
@@ -16,7 +39,10 @@ export default function ContentApp() {
         const { userId, emailVerified, phoneVerified } = message;
         const emailPortal = injectEmailVerification(userId, emailVerified);
         const phonePortal = injectPhoneVerification(userId, phoneVerified);
-        setVerifications([emailPortal, phonePortal]);
+        setVerificationPortals([emailPortal, phonePortal]);
+      } else if (message.type === 'fetchedPropertyDetails') {
+        setProperty({ ...message.property });
+        setSelectedDocument('');
       }
     });
   }, []);
@@ -31,6 +57,7 @@ export default function ContentApp() {
         (mutation) => mutation.attributeName === 'data-offer-id'
       );
       if (propertySelected) {
+        setDocumentValidationPortal(undefined);
         chrome.runtime.sendMessage({
           type: 'propertySelected',
           propertyId: selectPropertyElement.dataset.offerId,
@@ -38,18 +65,32 @@ export default function ContentApp() {
       }
     });
 
+    const documentObserver = new MutationObserver((mutations) => {
+      const documentSelected = mutations.some(
+        (mutation) => mutation.attributeName === 'data-document-id'
+      );
+      if (documentSelected) {
+        setSelectedDocument(documentDetailElement.dataset.documentId!);
+      }
+    });
+
     const selectPropertyElement = document.getElementById('property-select')!;
+    const documentDetailElement = document.getElementById('document-detail')!;
 
     propertyObserver.observe(selectPropertyElement, {
+      attributes: true,
+    });
+    documentObserver.observe(documentDetailElement, {
       attributes: true,
     });
 
     return () => {
       propertyObserver.disconnect();
+      documentObserver.disconnect();
     };
   }, [url]);
 
-  return verifications;
+  return [...verificationPortals, documentValidationPortal];
 }
 
 function injectEmailVerification(userId: string, emailVerified: boolean) {
@@ -72,6 +113,18 @@ function injectPhoneVerification(userId: string, phoneVerified: boolean) {
         {phoneVerified ? 'Verified' : 'Unverified'}
       </Tag>,
       userPhones[0]
+    );
+  }
+}
+
+function injectDocumentValidations(validations: DocumentValidation[]) {
+  const documentDetail = document.querySelector(
+    '#document-detail div:first-of-type'
+  );
+  if (documentDetail) {
+    return createPortal(
+      <DocumentValidations validations={validations} />,
+      documentDetail
     );
   }
 }
