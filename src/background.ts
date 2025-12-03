@@ -9,6 +9,9 @@ function getRoutePath(browserPath: string) {
   return browserPath;
 }
 
+const getSidePanelNavigationPath = (pathname: string) =>
+  `side_panel/default_path.html#${getRoutePath(pathname)}`;
+
 chrome.tabs.onUpdated.addListener((tabId, changeInfo, tab) => {
   chrome.tabs.sendMessage(tabId, {
     type: 'urlChanged',
@@ -18,7 +21,7 @@ chrome.tabs.onUpdated.addListener((tabId, changeInfo, tab) => {
   if (url.pathname.length > 1) {
     chrome.sidePanel.setOptions({
       tabId: tabId,
-      path: `side_panel/default_path.html#${getRoutePath(url.pathname)}`,
+      path: getSidePanelNavigationPath(getRoutePath(url.pathname)),
     });
   }
 });
@@ -26,6 +29,7 @@ chrome.tabs.onUpdated.addListener((tabId, changeInfo, tab) => {
 // Message listener
 chrome.runtime.onMessage.addListener((message, sender, sendResponse) => {
   const data = message;
+  const tabId = sender.tab!.id!;
 
   console.log('Message received:', data);
 
@@ -37,7 +41,14 @@ chrome.runtime.onMessage.addListener((message, sender, sendResponse) => {
     // Navigate message
     case 'navigate':
       void chrome.sidePanel.setOptions({
-        path: 'side_panel/default_path.html#',
+        path: getSidePanelNavigationPath(''),
+        tabId,
+      });
+      break;
+    case 'propertySelected':
+      void chrome.sidePanel.setOptions({
+        path: getSidePanelNavigationPath(`/offers/${data.propertyId}`),
+        tabId,
       });
       break;
   }

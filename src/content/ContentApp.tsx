@@ -21,6 +21,34 @@ export default function ContentApp() {
     });
   }, []);
 
+  useEffect(() => {
+    if (!url?.includes('/offers')) {
+      return;
+    }
+
+    const propertyObserver = new MutationObserver((mutations) => {
+      const propertySelected = mutations.some(
+        (mutation) => mutation.attributeName === 'data-offer-id'
+      );
+      if (propertySelected) {
+        chrome.runtime.sendMessage({
+          type: 'propertySelected',
+          propertyId: selectPropertyElement.dataset.offerId,
+        });
+      }
+    });
+
+    const selectPropertyElement = document.getElementById('property-select')!;
+
+    propertyObserver.observe(selectPropertyElement, {
+      attributes: true,
+    });
+
+    return () => {
+      propertyObserver.disconnect();
+    };
+  }, [url]);
+
   return verifications;
 }
 
