@@ -13,6 +13,14 @@ export const BuyerPage = () => {
 
     void getUserById(parseInt(id)).then((user) => {
       setUser(user);
+      chrome.tabs.query({ active: true }).then(([tab]) => {
+        chrome.tabs.sendMessage(tab.id!, {
+          type: 'setVerifications',
+          userId: user.id,
+          emailVerified: user.emailVerified,
+          phoneVerified: user.phoneVerified,
+        });
+      });
     });
   }, [id]);
 
